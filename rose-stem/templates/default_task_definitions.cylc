@@ -157,6 +157,9 @@
     {% endif %}
 {% endif %}
 
+{% if "interleaved" not in task_dict %}
+    {% do task_dict.update({"interleaved": false}) %}
+{% endif %}
 
 {# ############# #}
 {# XIOS Settings #}
@@ -181,8 +184,15 @@
         {% do task_dict.update({"xios_server_mode": true}) %}
         {% do task_dict.update({"xios_server_ranks": task_dict["mpi_parts_xios"]}) %}
     {% else %}
-        {% do task_dict.update({"xios_server_mode": false}) %}
-        {% do task_dict.update({"xios_server_ranks": 0}) %}
+        {% if task_dict["interleaved"] %}
+            {% if task_dict["mpi_parts_xios"] > 0 %}
+                {% do task_dict.update({"xios_server_mode": true}) %}
+                {% do task_dict.update({"xios_server_ranks": task_dict["mpi_parts_xios"]}) %}
+            {% endif %}
+        {% else %}
+            {% do task_dict.update({"xios_server_mode": false}) %}
+            {% do task_dict.update({"xios_server_ranks": 0}) %}
+        {% endif %}
     {% endif %}
 {% else %}
     {% do task_dict.update({"use_xios_io": ".false."}) %}
@@ -191,12 +201,81 @@
     {% do task_dict.update({"xios_server_ranks": 0}) %}
 {% endif %}
 
-
-{# If application is lfric_coupled read in default values specific to coupled runs #}
-{% if task_ns.application == "lfric_coupled" %}
-    {% include "templates/default_task_definitions_lfric_coupled.cylc" %}
+{% if "xios_info_level" not in task_dict %}
+    {% do task_dict.update({"xios_info_level": 0}) %}
+    {% do task_dict.update({"xios_print_file": ".false."}) %}
 {% endif %}
 
+{% if "xios_info_level" in task_dict and task_dict["xios_info_level"] > 1 %}
+    {% do task_dict.update({"xios_print_file": ".true."}) %}
+{% endif %}
+
+{# Validate whether the input to "xios_print_file" can be parsed by XIOS from XML #}
+{% if task_dict.get("xios_print_file", "") not in [".true.", ".TRUE.", ".false.", ".FALSE."] %}
+    {% set error_msg_fragment = task_dict.get("xios_print_file", "") | string %}
+    {{ raise('"xios_print_file" must be a Fortran logical (".true." / ".false.") not: "' + error_msg_fragment + '"') }}
+{% endif %}
+
+{# XIOS buffers #}
+{% if "xios_min_buffer_size" not in task_dict %}
+    {# XIOS default = 8Kb #}
+    {% do task_dict.update({"xios_min_buffer_size": 8192}) %}
+{% endif %}
+
+{% if "xios_buffer_size_factor" not in task_dict %}
+    {% do task_dict.update({"xios_buffer_size_factor": 1.0}) %}
+{% endif %}
+
+
+{% if "coupled" not in task_dict %}
+    {% do task_dict.update({"coupled": false}) %}
+{% endif %}
+
+{# If application is coupled read in default values specific to coupled runs #}
+{% if task_dict["coupled"] %}
+    {% include "templates/default_task_definitions_coupled.cylc" %}
+{% endif %}
+
+{% if "calliper_timings" not in task_dict %}
+    {% do task_dict.update({"calliper_timings": "vernier"}) %}
+{% endif %}
+
+{% if "mpi_io_stats" not in task_dict %}
+    {% do task_dict.update({"mpi_io_stats": false}) %}
+{% endif %}
+
+{# ##################### #}
+{# Interleaving Settings #}
+{# ##################### #}
+{% if task_dict["interleaved"] %}
+    {% if task_dict["xios_server_mode"] %}
+        {# Set these to be 1 server per node default #}
+        {% if "xios_threads" not in task_dict %}
+            {% do task_dict.update({"xios_threads": 1}) %}
+        {% endif %}
+
+        {% if "xios_ppn" not in task_dict %}
+            {% do task_dict.update({"xios_ppn": 1}) %}
+        {% endif %}
+
+        {% if "xios_depth" not in task_dict %}
+            {% do task_dict.update({"xios_depth": 1}) %}
+        {% endif %}
+
+        {% if task_dict["xios_nodes"] != 0 %}
+            {% do task_dict.update({"xios_nodes": 0}) %}
+        {% endif %}
+
+        {# Set exec_labels to be space-separated app_name and xios_server #}
+        {% if "exec_labels" not in task_dict %}
+            {% do task_dict.update({"exec_labels": task_dict["app_name"]~" xios_server"}) %}
+        {% endif %}
+    {% else %}
+        {# Rose-stem can only support app + XIOS currently #}
+        {% do task_dict.update({"interleaved": false}) %}
+    {% endif %}
+
+{% endif %}
 
 {# ############################ #}
 {# Default Inheritance Families #}
@@ -222,24 +301,17 @@
     {% do task_dict.update({"checksum_families": [task_ns.platform|upper~"_CHECK"]}) %}
 {% endif %}
 
-{% if "phystest_families" not in task_dict %}
-    {% do task_dict.update({"phystest_families": [task_ns.platform|upper~"_TECH"]}) %}
+{% if "tech_families" not in task_dict %}
+    {% do task_dict.update({"tech_families": [task_ns.platform|upper~"_TECH"]}) %}
 {% endif %}
 
 {% if "techtests_families" not in task_dict %}
     {% do task_dict.update({"techtests_families": [task_ns.platform|upper~"_TECH_TESTS_"~task_ns.compiler|upper]}) %}
 {% endif %}
 
-{% if "rose_ana_families" not in task_dict %}
-    {% do task_dict.update({"rose_ana_families": [task_ns.platform|upper~"_ROSE_ANA"]}) %}
+{% if "full_kgo_families" not in task_dict %}
+    {% do task_dict.update({"full_kgo_families": [task_ns.platform|upper~"_FULL_KGO"]}) %}
 {% endif %}
 
-{# ###################################### #}
-{# MPI & LibFabric Configuration Settings #}
-{# ###################################### #}
-
-{% if "CXI_MATCH_hybrid" not in task_dict %}
-    {% do task_dict.update({"CXI_MATCH_hybrid": false}) %}
-{% endif %}
 
 {% do LOG.debug("Finished in templates/default_task_definitions.cylc") %}

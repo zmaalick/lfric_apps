@@ -120,7 +120,7 @@ subroutine initialise_infrastructure( self, filename, model_communicator )
 
   ! Initialise the logger
   call lfric_comm%set_comm_mpi_val(model_communicator)
-  call init_logger( lfric_comm, self%jedi_run_name )
+  call init_logger( self%config, lfric_comm, self%jedi_run_name )
 
   ! Initialise timing wrapper
   subroutine_timers = self%config%io%subroutine_timers()
@@ -180,6 +180,9 @@ subroutine finalise(self)
 
   class(jedi_run_type), intent(inout) :: self
 
+  ! Finalise external communicator groups
+  call final_external_comm()
+
   ! Finalise collections
   call final_collections()
 
@@ -194,9 +197,6 @@ subroutine finalise(self)
 
   ! Finalise internal communicator groups
   call final_internal_comm()
-
-  ! Finalise external communicator groups
-  call final_external_comm()
 
   ! Finalise the communicator
   call destroy_comm()

@@ -1,7 +1,7 @@
 .. -----------------------------------------------------------------------------
-    (c) Crown copyright 2025 Met Office. All rights reserved.
-    The file LICENCE, distributed with this code, contains details of the terms
-    under which the code may be used.
+     (c) Crown copyright Met Office. All rights reserved.
+     The file LICENCE, distributed with this code, contains details of the terms
+     under which the code may be used.
    -----------------------------------------------------------------------------
 .. _adding_new_test:
 
@@ -81,6 +81,7 @@ Below this the build task is defined - unless you're adding a brand new applicat
 
 The final section defines some defaults for all tasks for this application. The ``application_dir`` shouldn't be set elsewhere and sets the path the the application source code in the cylc-run directory. The ``app_name`` defines the rose app that will be run - this can be overwritten if a different app is required.
 
+.. _rose-stem_task_options:
 
 Task Options
 ------------
@@ -195,6 +196,22 @@ The table below shows a list of possible entries for ``task_dict`` in the task d
      - Int
      - 0
      - If ``use_xios`` is true and both this and ``xios_nodes`` are greater than 0, ``xios_server_mode`` will be true and this will set ``xios_server_ranks``. |br| Otherwise ``xios_server_mode=false`` and ``xios_server_ranks=0``.
+   * - xios_info_level
+     - Int
+     - 0
+     - Controls the level of information that XIOS logs. Used to set the ``info_level`` within xml files. When ``xios_info_level`` is  greater than 1, logging is directed to ``xios_<client/server>_<rank>.out`` and ``xios_<client/server>_<rank>.err``, otherwise it is output to stdout and stderr (see ``xios_print_file`` for more details).
+   * - xios_print_file
+     - Str
+     - ".false."
+     - Controls whether XIOS creates ``xios_<client/server>_<rank>.out`` and ``xios_<client/server>_<rank>.err`` files. When set to ".false.", logging is directed to stdout and stderr. If ``xios_info_level`` is greater than 1, ``xios_print_file`` will be set to ".true.", overriding any task_dict setting.  This string must be a Fortran logical.
+   * - xios_min_buffer_size
+     - Int
+     - 8192
+     - The minimum buffer size to allocate to each XIOS client and server, given in bytes. The value is used to set the ``min_buffer_size`` setting within XML files, see the `Link XIOS documentation <https://ipsl.pages.in2p3.fr/projets/xios-projects/xios/XIOS_user_guide/#buffer-related-options/>`__ for more information.. The default value within XIOS is 8192 (8Kb).
+   * - xios_buffer_size_factor
+     - Float
+     - 1.0
+     - A multiplier for the ``detected_size`` of XIOS buffers, see the `Link XIOS documentation <https://ipsl.pages.in2p3.fr/projets/xios-projects/xios/XIOS_user_guide/#buffer-related-options/>`__ for more information. Allows scaling of buffers that are automatically calculated by XIOS. Default value is 1.0.
    * - example_dir
      - Str
      - "example"
@@ -215,6 +232,23 @@ The table below shows a list of possible entries for ``task_dict`` in the task d
      - Int
      - NA
      - For adding a manual depth 'pad' to a task, generally used on EXs or XC40s where depth option is available in mpi launch. This is to be used in combination with ``task_ranks_per_node``, but does work on it's own. If only ``task_ranks_per_node`` is set, the ranks may bunch up together on the node, and not utilise all of the extra free memory properly (see `EX Placement <EXlink_>`_.). The 'pad' will push ranks deeper into the node, where they will utilise better cache access and this may improve runtime performance when the two options are used in tandem. If threads are set, the larger of the two values will be passed to depth, and the thread export preserved for threading purposes.
+   * - interleaved
+     - Boolean
+     - False
+     - When set to True, initialises :ref:`executable interleaving <executable_interleaving_user_index>` provided the other :ref:`required interleaving settings <exec_interleaving_rose-stem>` are initialised as well.
+   * - memory_plot_ex
+     - Boolean
+     - false
+     - Add tracers to an EX run, to report on maximum memory use per node (reported by PBS) and per rank (reported by `/usr/bin/time`).  A post run task is created to process and summarise the outputs into a graphic.
+   * - mpi_io_stats
+     - Boolean
+     - false
+     - Add MPI environment information and MPI-IO tracers into the MPI job, reporting in the `job.err` via `stdout`.
+   * - calliper_timings
+     - Str
+     - vernier
+     - Defines how callipers are timed within the run. `vernier` is the default, this will place the full vernier output in the run log directory, and create a post run task that will summarise the vernier output for quick viewing. If `timer` is set, then the timer implementation will gather calliper information, which is summarised in the run task directory.  If `false` or any other string, then no calliper timings will be collected.
+
 
    * - **Auto-Populated**
      -
